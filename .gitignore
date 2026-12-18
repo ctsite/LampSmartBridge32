@@ -1,0 +1,14 @@
+# ESP-IDF build output and local configuration
+build/
+sdkconfig
+sdkconfig.old
+managed_components/
+
+# Captures carry the IDs real lamps are paired with
+capture*.log
+
+# Python
+__pycache__/
+
+# macOS
+.DS_Store
