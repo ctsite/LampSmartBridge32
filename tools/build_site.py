@@ -34,6 +34,9 @@ REPO = "https://github.com/ctsite/LampSmartBridge32"
 REPO_NAME = REPO.split("github.com/", 1)[1]
 BLOB = REPO + "/blob/main/"
 BASE = "https://ctsite.github.io/LampSmartBridge32/"
+# Where people can support the project, as on KazeBridge32's site.
+SUPPORT_BOBA = "https://tasict.bobaboba.me"
+SUPPORT_PAYPAL = "https://paypal.me/tasict"
 # The colour temperature range the scene table is worked out for.
 CT_RANGE = (2700, 6500)
 NOT_DEPLOYED = ("README.md", ".DS_Store")
@@ -190,6 +193,9 @@ def page(langs, code, t, ui, scene_rows):
             '  <a class="wordmark" href="./"><img src="%s" alt="" width="28" height="28">LampSmartBridge32</a>'
             % a("assets/icon.svg"),
             '  <a class="nav hide-s" href="%s">%s</a>' % (BLOB + "docs/mqtt.md", esc(t["nav_docs"])),
+            '  <a class="tip" href="%s" aria-label="%s" title="%s"><img src="%s" width="24" height="24" alt="">'
+            '<span>%s</span></a>' % (SUPPORT_BOBA, esc(t["support_boba"]), esc(t["support_boba"]), a("assets/boba.png"),
+                                    esc(t["support_boba"])),
             '  <details class="lang"><summary aria-label="%s">%s<span>%s</span></summary><ul>%s</ul></details>'
             % (esc(t["lang_menu"]), GLOBE, esc(info["short"]), menu),
             '  <a class="gh" href="%s" aria-label="%s" title="%s">%s<span class="hide-s">%s</span></a>'
@@ -309,7 +315,18 @@ def page(langs, code, t, ui, scene_rows):
     body += ['<section class="band alt" id="docs" aria-labelledby="h-docs"><div class="wrap">',
              '  <h2 id="h-docs">%s</h2>' % esc(t["docs_h2"]),
              '  <ul class="docs">%s</ul>' % docs,
-             '</div></section>', '</main>', '',
+             '</div></section>', '']
+
+    # Support.
+    body += ['<section class="wrap support" id="support" aria-labelledby="h-support">',
+             '  <div><h2 id="h-support">%s</h2><p>%s</p></div>' % (esc(t["support_h2"]), rich(t["support_p"])),
+             '  <div>',
+             '    <div class="actions"><a class="btn" href="%s"><img src="%s" width="24" height="24" alt="">%s</a>'
+             '<a href="%s">%s</a></div>' % (SUPPORT_BOBA, a("assets/boba.png"), esc(t["support_boba"]),
+                                             SUPPORT_PAYPAL, esc(t["support_paypal"])),
+             '    <p class="fine">%s</p>' % rich(t["support_note"]),
+             '  </div>',
+             '</section>', '</main>', '',
              '<footer class="wrap foot">%s</footer>' % "".join("<p>%s</p>" % rich(p) for p in t["foot"]),
              '</body>', '</html>', '']
     return "\n".join(head + body)

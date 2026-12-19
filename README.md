@@ -10,6 +10,8 @@ A Wi-Fi bridge on one ESP32 for ceiling lights that a phone app controls over Bl
 
 Website, in English and 繁體中文: <https://ctsite.github.io/LampSmartBridge32/> (source in [`site/`](site/README.md)).
 
+LampSmartBridge32 is free and open source. To help me test more lamps and maintain the firmware, you can [buy me a boba](https://tasict.bobaboba.me) by card without a PayPal account or [tip with PayPal](https://paypal.me/tasict).
+
 ## Status
 
 **Tested on one lamp so far**: a ceiling light controlled by 智光PRO on an iPhone. The app sends every command in three LampSmart Pro encodings at once (v1, vi1 and v3, as [ha-ble-adv](https://github.com/NicoIIT/ha-ble-adv) names them); this lamp obeys v3 and ignores the other two.
