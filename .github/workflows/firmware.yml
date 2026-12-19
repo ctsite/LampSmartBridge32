@@ -1,0 +1,92 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: Firmware
+
+# Builds the firmware and stages its release files (tools/release.py
+# assets). Called by ci.yml, which signs with a throwaway development key,
+# and by release.yml, which signs with the project key from the repository
+# secret LSB_SIGNING_KEY_ECDSA.
+on:
+  workflow_call:
+    inputs:
+      release:
+        description: Sign with the project key; fail if it is missing
+        type: boolean
+        default: false
+    secrets:
+      LSB_SIGNING_KEY_ECDSA:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ESP32 (4 MB)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    # ESP-IDF as tools/sdk_versions.sh pins it (checked below).
+    container: espressif/idf:v5.5.5
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: SDK versions
+        run: |
+          git config --global --add safe.directory '*'
+          . tools/sdk_versions.sh
+          . "$IDF_PATH/export.sh" > /dev/null
+          have=$(idf.py --version | sed -n 's/^ESP-IDF \(v[0-9.]*\).*/\1/p')
+          [ "$have" = "$LSB_IDF_VERSION" ] || { echo "::error::The container has ESP-IDF $have, tools/sdk_versions.sh pins $LSB_IDF_VERSION"; exit 1; }
+          hk="$RUNNER_TEMP/esp-homekit-sdk"
+          git init -q "$hk"
+          git -C "$hk" fetch -q --depth 1 https://github.com/espressif/esp-homekit-sdk.git "$LSB_HOMEKIT_COMMIT"
+          git -C "$hk" checkout -q FETCH_HEAD
+          echo "HOMEKIT_PATH=$hk" >> "$GITHUB_ENV"
+          echo "ESP-IDF $have, esp-homekit-sdk $(git -C "$hk" rev-parse --short HEAD)"
+
+      # Written before the build, so a release is never signed with a
+      # development key.
+      - name: Signing key
+        env:
+          KEY: ${{ secrets.LSB_SIGNING_KEY_ECDSA }}
+          RELEASE: ${{ inputs.release }}
+        run: |
+          key=keys/signing_key_ecdsa.pem
+          if [ -e "$key" ]; then echo "::error::$key exists before the key was written"; exit 1; fi
+          mkdir -p keys
+          if [ "$RELEASE" = true ]; then
+            if [ -z "${KEY:-}" ]; then
+              echo "::error::The repository secret LSB_SIGNING_KEY_ECDSA is not set. A release is never signed with a development key."
+              exit 1
+            fi
+            (umask 077 && printf '%s\n' "$KEY" > "$key")
+          else
+            . "$IDF_PATH/export.sh" > /dev/null
+            espsecure.py generate_signing_key --version 1 --scheme ecdsa256 "$key"
+            echo "Signed with a throwaway development key: for testing only."
+          fi
+
+      - name: Build
+        run: |
+          . "$IDF_PATH/export.sh" > /dev/null
+          idf.py -B build -DSDKCONFIG=build/sdkconfig build
+
+      - name: Check the signature
+        run: |
+          . "$IDF_PATH/export.sh" > /dev/null
+          espsecure.py verify_signature --version 1 --keyfile keys/signing_key_ecdsa.pem build/lampsmartbridge32.bin
+
+      - name: Stage the release files
+        run: |
+          version=$(tr -d ' \r\n' < version.txt)
+          python3 tools/release.py assets --version "$version" --build-dir build --out dist
+          rm -rf keys
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware
+          path: dist/
+          if-no-files-found: error
+          retention-days: ${{ inputs.release && 7 || 14 }}

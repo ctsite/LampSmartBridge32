@@ -3,9 +3,12 @@ name: Pages
 
 # Checks that the website's committed pages match what tools/build_site.py
 # makes of i18n/site.json, the UI strings and the firmware's scenes, then
-# deploys site/ to GitHub Pages (Pages source: GitHub Actions). Runs on
-# pushes to main that touch the site or what it is generated from, and by
-# hand. The github-pages environment only takes the default branch.
+# deploys site/ to GitHub Pages (Pages source: GitHub Actions), with the
+# update source of the latest release under firmware/, where bridges look
+# for updates (docs/firmware-update.md). A release published by
+# release.yml can't trigger other workflows, so this one follows the
+# Release workflow's completion. Runs on the default branch only, which the
+# github-pages environment requires.
 on:
   push:
     branches: [main]
@@ -15,7 +18,11 @@ on:
       - 'i18n/ui/**'
       - 'components/lsb_lamp/src/lsb_lamp.c'
       - 'tools/build_site.py'
+      - 'tools/release.py'
       - '.github/workflows/pages.yml'
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -29,6 +36,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -41,6 +49,28 @@ jobs:
 
       - name: Website
         run: python3 tools/build_site.py --out _site
+
+      # The latest release's app image and release.json go to
+      # _site/firmware/. Before the first release there is none.
+      - name: Update source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if tag=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name 2> err.txt); then
+            echo "Latest release: $tag"
+          elif grep -q 'HTTP 404' err.txt; then
+            echo "No release yet."
+            exit 0
+          else
+            cat err.txt >&2
+            exit 1
+          fi
+          dir="$RUNNER_TEMP/release"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$dir" \
+            --pattern "lampsmartbridge32-$tag-esp32-4mb.bin" --pattern SHA256SUMS --pattern release.json
+          (cd "$dir" && sha256sum --check --strict --ignore-missing SHA256SUMS)
+          base=$(python3 -c 'import sys; sys.path.insert(0, "tools"); import build_site; print(build_site.BASE)')
+          python3 tools/release.py site --assets "$dir" --base-url "${base}firmware/" --out _site/firmware
 
       - uses: actions/upload-pages-artifact@v4
         with:

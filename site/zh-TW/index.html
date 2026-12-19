@@ -93,7 +93,7 @@ cmnd/lampsmart_7F3A/State                <span class="cm"># 內容留空：所�
 
 <section class="band" id="start" aria-labelledby="h-start"><div class="wrap">
   <h2 id="h-start">開始設定</h2>
-  <ol class="steps numbered"><li><h3>準備一片 ESP32</h3><p>有 4 MB 快閃記憶體的經典款 ESP32，例如 NodeMCU-32S，用 USB 供電放在燈所在的房間：藍牙只傳得到幾公尺。</p></li><li><h3>編譯並燒錄</h3><p>目前還沒有現成的發行版：照 <a href="https://github.com/ctsite/LampSmartBridge32/blob/main/README.md#building">README</a> 用 ESP-IDF 5.5 編譯韌體，再透過 USB 燒錄。</p></li><li><h3>連上它的熱點</h3><p>用手機連上 <code>LampSmartBridge32-XXXX</code>，設定頁會自動打開，選擇家裡的 Wi-Fi。</p></li><li><h3>加入燈</h3><p>打開設定頁顯示的網址，建立管理密碼，再配對燈或從 App 複製。</p></li><li><h3>需要的話開啟 HomeKit</h3><p>開啟後用「家庭」App 掃描代碼；或保持關閉，改用 MQTT。</p></li></ol>
+  <ol class="steps numbered"><li><h3>準備一片 ESP32</h3><p>有 4 MB 快閃記憶體的經典款 ESP32，例如 NodeMCU-32S，用 USB 供電放在燈所在的房間：藍牙只傳得到幾公尺。</p></li><li><h3>安裝韌體</h3><p>從<a href="https://github.com/ctsite/LampSmartBridge32/releases/latest">最新發行版</a>下載 <code>-factory.bin</code> 檔，照 <a href="https://github.com/ctsite/LampSmartBridge32/blob/main/README.md#installing">README</a> 用 esptool 透過 USB 從位址 0 寫入。之後的新版本直接在橋接器的網頁上安裝。</p></li><li><h3>連上它的熱點</h3><p>用手機連上 <code>LampSmartBridge32-XXXX</code>，設定頁會自動打開，選擇家裡的 Wi-Fi。</p></li><li><h3>加入燈</h3><p>打開設定頁顯示的網址，建立管理密碼，再配對燈或從 App 複製。</p></li><li><h3>需要的話開啟 HomeKit</h3><p>開啟後用「家庭」App 掃描代碼；或保持關閉，改用 MQTT。</p></li></ol>
 </div></section>
 
 <section class="band alt" id="docs" aria-labelledby="h-docs"><div class="wrap">

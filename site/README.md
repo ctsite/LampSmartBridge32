@@ -14,7 +14,7 @@ The project website: what LampSmartBridge32 is, which lamps it works with, the w
 - A first visit to the English page moves to `zh-TW/` when the browser's first language is Traditional Chinese, until a language is picked in the menu (kept in `localStorage`).
 - No analytics, cookies, external fonts or other origins. Light and dark follow the system.
 
-- **Deploying.** [`.github/workflows/pages.yml`](../.github/workflows/pages.yml) runs on pushes to `main` that touch the site or what it is generated from, and by hand. It fails when the committed pages are out of date, then deploys `tools/build_site.py --out _site`, which leaves this README out. The repository's Pages source must be GitHub Actions.
+- **Deploying.** [`.github/workflows/pages.yml`](../.github/workflows/pages.yml) runs on pushes to `main` that touch the site or what it is generated from, and by hand. It fails when the committed pages are out of date, then deploys `tools/build_site.py --out _site`, which leaves this README out, with the latest release's update source under `firmware/` (`release.json` and the app image, where bridges look for updates: [docs/firmware-update.md](../docs/firmware-update.md#release-source)). It also runs after each release. The repository's Pages source must be GitHub Actions.
 
 The site's address is `https://ctsite.github.io/LampSmartBridge32/` (`BASE` in `tools/build_site.py`, used for the canonical and language links).
 

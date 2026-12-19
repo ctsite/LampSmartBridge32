@@ -72,7 +72,7 @@
     "start_h2": "Set it up",
     "start_steps": [
       ["An ESP32", "A classic ESP32 with 4 MB of flash, such as a NodeMCU-32S, on USB power in the lamp's room: Bluetooth only reaches a few metres."],
-      ["Build and flash", "There's no ready-made release yet: build the firmware with ESP-IDF 5.5 as the [README]({blob}README.md#building) shows, and flash it over USB."],
+      ["Install the firmware", "Download the `-factory.bin` file of the [latest release]({repo}/releases/latest) and write it at offset 0 over USB with esptool, as the [README]({blob}README.md#installing) shows. Later versions install from the bridge's own page."],
       ["Join its hotspot", "Join `LampSmartBridge32-XXXX` with a phone. The setup page opens; pick your home Wi-Fi."],
       ["Add the lamp", "Open the address the page shows, create the admin password, then pair the lamp or copy it from the app."],
       ["HomeKit, if you like", "Turn it on and scan the code with the Home app, or leave it off and use MQTT."]
@@ -158,7 +158,7 @@
     "start_h2": "開始設定",
     "start_steps": [
       ["準備一片 ESP32", "有 4 MB 快閃記憶體的經典款 ESP32，例如 NodeMCU-32S，用 USB 供電放在燈所在的房間：藍牙只傳得到幾公尺。"],
-      ["編譯並燒錄", "目前還沒有現成的發行版：照 [README]({blob}README.md#building) 用 ESP-IDF 5.5 編譯韌體，再透過 USB 燒錄。"],
+      ["安裝韌體", "從[最新發行版]({repo}/releases/latest)下載 `-factory.bin` 檔，照 [README]({blob}README.md#installing) 用 esptool 透過 USB 從位址 0 寫入。之後的新版本直接在橋接器的網頁上安裝。"],
       ["連上它的熱點", "用手機連上 `LampSmartBridge32-XXXX`，設定頁會自動打開，選擇家裡的 Wi-Fi。"],
       ["加入燈", "打開設定頁顯示的網址，建立管理密碼，再配對燈或從 App 複製。"],
       ["需要的話開啟 HomeKit", "開啟後用「家庭」App 掃描代碼；或保持關閉，改用 MQTT。"]
