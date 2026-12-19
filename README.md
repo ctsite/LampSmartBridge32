@@ -8,7 +8,7 @@ A Wi-Fi bridge on one ESP32 for ceiling lights that a phone app controls over Bl
 <img src="site/assets/shot-add-en.webp" width="240" alt="Add a Lamp: pair as a new remote, or copy from the app or remote">
 </p>
 
-An introduction in English and 繁體中文 is in [`site/`](site/README.md).
+Website, in English and 繁體中文: <https://ctsite.github.io/LampSmartBridge32/> (source in [`site/`](site/README.md)).
 
 ## Status
 
