@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// The storage-independent part of lsb_settings: field helpers that edit a
+// parsed document in place (so unknown keys survive), and the checks on
+// keys and language codes. No ESP-IDF headers here.
+
+#pragma once
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "cJSON.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+// Field access with defaults. A field of the wrong type counts as missing.
+const char *lsb_json_str(const cJSON *obj, const char *name, const char *def);
+double lsb_json_num(const cJSON *obj, const char *name, double def);
+bool lsb_json_bool(const cJSON *obj, const char *name, bool def);
+cJSON *lsb_json_obj(cJSON *obj, const char *name); // the child object, created when missing
+
+// Replace a field or add it, keeping the order and every other field.
+// lsb_json_set_str with NULL removes the field.
+void lsb_json_set_str(cJSON *obj, const char *name, const char *value);
+void lsb_json_set_num(cJSON *obj, const char *name, double value);
+void lsb_json_set_bool(cJSON *obj, const char *name, bool value);
+void lsb_json_set_null(cJSON *obj, const char *name);
+void lsb_json_set_item(cJSON *obj, const char *name, cJSON *item); // takes ownership
+
+// Compare dotted versions ("0.4.1"): <0, 0, >0. Pre-release suffixes after
+// '-' sort before the release.
+int lsb_version_compare(const char *a, const char *b);
+
+// Whether a document key may be stored and restored: 1..15 characters of
+// [A-Za-z0-9_].
+bool lsb_settings_key_valid(const char *key);
+
+// Whether a UI language code may be stored (ui.lang): a language tag of at
+// most 15 characters, 2-3 lowercase letters then "-" subtags of 1-8 letters
+// or digits ("en", "zh-Hant", "pt-BR"). Only the form is checked: the
+// languages themselves are data of the web page (i18n/languages.json), so a
+// new one needs no firmware change, and a page that doesn't know a stored
+// code follows the browser instead.
+#define LSB_LANG_MAX 15
+bool lsb_settings_lang_valid(const char *code);
+
+#ifdef __cplusplus
+}
+#endif

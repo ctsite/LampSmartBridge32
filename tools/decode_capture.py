@@ -10,7 +10,10 @@ Decoders, each checked by --selftest against published frames:
 
 - LampSmart Pro V2/V3 (F0 08), written from the protocol description in
   katriyda/lampsmart-pro-remote, docs/ble-protocol.md (MIT, Copyright (c)
-  2026 katriyda).
+  2026 katriyda), with the whitening offset ha-ble-adv adds for variant
+  bytes other than 80.
+- LampSmart Pro V1 (77 F8) and the iPhone app's V1 (F9 08), ported from
+  NicoIIT/ha-ble-adv, codecs/fanlamp.py.
 - Zhi Jia and Zhi Guang v0/v1/v2, Zhi Guang 2 (Zhi Mei v2) and the Zhi Jia
   remote, ported from NicoIIT/ha-ble-adv, custom_components/ble_adv/codecs
   (MIT, Copyright (c) 2019 - 2025 @NicoIIT).
@@ -164,8 +167,9 @@ def decode_lampsmart(ad_type, payload):
     seed = f[27] | f[28] << 8
     if crc16_ccitt(f[7:29], ~seed & 0xFFFF) != f[29] | f[30] << 8:
         return None
+    salt = (f[8] & 3) << 5
     for i in range(9, 27):
-        f[i] ^= XBOXES[(seed + i) & 0x1F] ^ (seed & 0xFF)
+        f[i] ^= XBOXES[((seed + i) & 0x1F) + salt] ^ (seed & 0xFF)
     tx = f[10]
     tag = f[24] | f[25] << 8
     tag_note = "none"
@@ -180,6 +184,49 @@ def decode_lampsmart(ad_type, payload):
         "index": f[17], "tx": tx,
         "more": f"type={f[11] | f[12] << 8:04x} b8={f[8]:02x} b26={f[26]:02x} tag={tag_note} seed={seed:04x}",
     }
+
+
+def _reverse_bits(buf):
+    return bytearray(int(f"{b:08b}"[::-1], 2) for b in buf)
+
+
+LSP_V1_PREFIX = bytes([0xAA, 0x98, 0x43, 0xAF, 0x0B, 0x46, 0x46, 0x46])
+LSP_V1_HEADER = b"\x77\xf8" + bytes(whiten(_reverse_bits(LSP_V1_PREFIX), 0x6F))
+LSP_VI1_HEADER = b"\xf9\x08" + bytes(whiten(_reverse_bits(b"\x55" + LSP_V1_PREFIX), 0x6F))
+
+
+def _lsp_v1_common(codec, d):
+    """The 14 readable bytes of FanLampEncoderV1, the LampSmart Pro app's way."""
+    seed = d[10] << 8 | d[11]
+    if crc_hqx(bytes(d[:12]), seed ^ 0xFFFF) != d[12] << 8 | d[13] or d[9] != seed & 0xFF:
+        return None
+    if d[5] != (0x81 if d[0] == 0x28 else d[5] if d[0] == 0x22 else 0):
+        return None
+    gi = d[1] | d[2] << 8
+    ident = (gi & 0xF0FF) | ((seed & 0xFF) ^ d[8]) << 16
+    return {
+        "codec": codec, "cmd": d[0], "name": LSP_NAMES.get(d[0], "?"),
+        "args": bytes(d[3:6]).hex(), "id": f"{ident:06x}", "index": (gi >> 8) & 0x0F, "tx": d[6],
+        "more": f"param={d[7]:02x} seed={seed:04x}",
+    }
+
+
+def decode_lampsmart_v1(ad_type, payload):
+    if len(payload) != 26 or payload[:10] != LSP_V1_HEADER:
+        return None
+    d = _reverse_bits(whiten(payload[10:], 0x0C))
+    if crc_hqx(bytes(d[:-2]), 0xA5BE) != d[-2] << 8 | d[-1]:
+        return None
+    return _lsp_v1_common("lampsmart_v1", d[:-2])
+
+
+def decode_lampsmart_vi1(ad_type, payload):
+    if len(payload) != 26 or payload[:11] != LSP_VI1_HEADER:
+        return None
+    d = _reverse_bits(whiten(payload[11:], 0x2B))
+    if d[-1] != 0xAA:
+        return None
+    return _lsp_v1_common("lampsmart_vi1", d[:-1])
 
 
 # ---------------------------------------------------------------- Zhi Jia family
@@ -302,6 +349,8 @@ MAC_ZG = b"\x20\x03\x05"
 
 DECODERS = [
     ("lampsmart", decode_lampsmart),
+    ("lampsmart_v1", decode_lampsmart_v1),
+    ("lampsmart_vi1", decode_lampsmart_vi1),
     ("zhijia_v0", _zj_v0("zhijia_v0", H_F9, b"\x08\x80\x98")),
     ("zhiguang_v0", _zj_v0("zhiguang_v0", H_F9, b"\x33\xaa\x55")),
     ("zhijia_v1", _zj_v1("zhijia_v1", H_F9, b"\x55\x08\x80\x98", MAC_ZJ)),
@@ -397,6 +446,10 @@ SELFTEST = [
     ("lampsmart b7=30", 0x16, "f0083080ca68c56d1cad52615d1b02ce5b9c5e1129cfe96b3ce6", 0x10),
     ("lampsmart b7=30", 0x16, "f0083080ca68c56d1cad52615d2302ce5b9c5ea753cfe96b9072", 0x28),
     ("lampsmart b7=30", 0x16, "f0083080ca68c56d1cad52615d2a02ce5b8e6a0209cfe96b4162", 0x21),
+    # ha-ble-adv tests/codecs/test_fanlamp.py: lampsmart_pro_v3/s2_1, _v1 and _vi1
+    ("lampsmart b7=20", 0x03, "F0.08.20.82.FD.02.93.5C.89.FD.9B.F1.D8.DF.08.52.B2.EA.71.77.D7.69.3F.57.DE.AD", 0x28),
+    ("lampsmart_v1", 0x03, "77.F8.B6.5F.2B.5E.00.FC.31.51.CC.AF.92.1D.2E.4A.1B.FC.EC.A1.F4.57.3E.64.04.58", 0x28),
+    ("lampsmart_vi1", 0x03, "F9.08.49.13.F0.69.25.4E.31.51.BA.AE.25.02.99.C1.BA.7C.71.94.84.55.18.CA.EC.4C", 0x28),
     # ha-ble-adv tests/codecs/test_zhijia.py and test_zhimei.py
     ("zhijia_v0", 0xFF, "F9.08.49.89.E4.E1.A2.3E.6C.95.0B.58.C9.38.28.07", None),
     ("zhijia_v1", 0xFF, "F9.08.49.13.E1.2B.48.C3.33.4A.85.E5.C5.56.60.96.C4.A0.2C.89.BB.11.76.92.99.AA", None),

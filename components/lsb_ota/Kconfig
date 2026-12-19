@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+menu "LampSmartBridge32 firmware updates"
+
+    config LSB_OTA_BUILD
+        string "Build name"
+        default "esp32-4mb"
+        help
+            The build's name, shown on the Firmware page so the right file
+            is uploaded.
+
+    config LSB_FIRMWARE_NAME
+        string "Firmware name reported to the web installer"
+        default "LampSmartBridge32"
+        help
+            Reported over Improv serial.
+
+endmenu

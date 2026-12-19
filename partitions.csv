@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# LampSmartBridge32 partition table, 4 MB flash: two app slots for updates.
+# Updates never rewrite it, so it stays as it is from the first install.
+# fctry holds the HomeKit setup code, which outlives "erase all settings".
+# Name,    Type, SubType, Offset,   Size
+nvs,       data, nvs,     0x9000,   0x10000
+otadata,   data, ota,     0x19000,  0x2000
+phy_init,  data, phy,     0x1B000,  0x1000
+fctry,     data, nvs,     0x1C000,  0x4000
+ota_0,     app,  ota_0,   0x20000,  0x1F0000
+ota_1,     app,  ota_1,   0x210000, 0x1F0000

@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+menu "LampSmartBridge32 network"
+
+    config LSB_HOTSPOT_PASSWORD
+        string "Setup hotspot password"
+        default ""
+        help
+            WPA2 password of the setup hotspot, 8 to 63 characters. Empty
+            means an open hotspot, as the setup page expects by default.
+
+endmenu

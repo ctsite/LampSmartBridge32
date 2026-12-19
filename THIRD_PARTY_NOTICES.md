@@ -1,10 +1,10 @@
 # Third-party notices
 
-Parts of LampSmartBridge are ported from the projects below, which are under the MIT License. Their notices follow.
+Parts of LampSmartBridge32 are ported from the projects below, which are under the MIT License. Their notices follow.
 
 ## NicoIIT/ha-ble-adv
 
-The Zhi Jia, Zhi Guang and Zhi Mei decoders in `tools/decode_capture.py` are ported from `custom_components/ble_adv/codecs/` of https://github.com/NicoIIT/ha-ble-adv.
+The LampSmart Pro, Zhi Jia, Zhi Guang and Zhi Mei encodings in `components/lsb_codec/` and the decoders in `tools/decode_capture.py` are ported from `custom_components/ble_adv/codecs/` of https://github.com/NicoIIT/ha-ble-adv, and the frames in `test/host/test_codec.c` come from its `tests/codecs/`. The timing the bridge sends with (`components/lsb_ble`, `components/lsb_lamp`) follows the same project's adapters.
 
 ```
 MIT License
