@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: Pages
+
+# Checks that the website's committed pages match what tools/build_site.py
+# makes of i18n/site.json, the UI strings and the firmware's scenes, then
+# deploys site/ to GitHub Pages (Pages source: GitHub Actions). Runs on
+# pushes to main that touch the site or what it is generated from, and by
+# hand. The github-pages environment only takes the default branch.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - 'i18n/site.json'
+      - 'i18n/ui/**'
+      - 'components/lsb_lamp/src/lsb_lamp.c'
+      - 'tools/build_site.py'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/configure-pages@v5
+
+      - name: Committed pages are up to date
+        run: python3 tools/build_site.py --check
+
+      - name: Website
+        run: python3 tools/build_site.py --out _site
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
