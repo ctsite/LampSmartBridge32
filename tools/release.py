@@ -20,9 +20,14 @@
 
   release.py site --assets DIR --base-url https://example.org/firmware/
                   --out _site/firmware
-      The update source on the website, from a release's files: the app
-      image under <out>/<version>/ and <out>/release.json, the release's
-      own release.json with the image's address moved to the site's copy.
+      The release on the website, from a release's files. Under
+      <out>/<version>/ every flash part and the factory image, for the web
+      installer and the esptool instructions on the install page. Then
+      <out>/manifest.json, ESP Web Tools' manifest, which lists the separate
+      parts (never the factory image, so an install that keeps the data
+      leaves nvs alone), and <out>/release.json, the update source: the
+      release's own release.json with the app image's address moved to the
+      site's copy.
 
 Offsets are never hardcoded here: they come from flasher_args.json.
 """
@@ -48,6 +53,14 @@ ROLES = (
     ("otadata", "-ota-data-initial"),
     ("app", ""),
 )
+
+# The manifest's name. ESP Web Tools offers an install as an update (no
+# erase, settings kept) only when the bridge reports this firmware name over
+# Improv Serial (CONFIG_LSB_FIRMWARE_NAME; `assets` checks the build's).
+FIRMWARE_NAME = "LampSmartBridge32"
+# The installer waits this long after flashing for the first boot to answer
+# Improv, as KazeBridge32's does; a first boot makes the HomeKit setup code.
+IMPROV_WAIT_S = 30
 
 VERSION_RE = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$")
 APP_DESC_MAGIC = 0xABCD5432
@@ -203,6 +216,10 @@ def cmd_assets(opts):
     project, found = app_desc(app)
     if project != PROJECT or found != version:
         raise Error("%s: is %s %s, expected %s %s" % (app, project, found, PROJECT, version))
+    config = load_json(os.path.join(opts.build_dir, "config", "sdkconfig.json"))
+    if config.get("LSB_FIRMWARE_NAME") != FIRMWARE_NAME:
+        raise Error("%s: CONFIG_LSB_FIRMWARE_NAME is %r; the installer's manifest says %r"
+                    % (opts.build_dir, config.get("LSB_FIRMWARE_NAME"), FIRMWARE_NAME))
 
     os.makedirs(opts.out, exist_ok=True)
     out = dict(args)
@@ -263,13 +280,33 @@ def cmd_site(opts):
     project, found = app_desc(src)
     if project != PROJECT or found != version:
         raise Error("%s: is %s %s, expected %s %s" % (src, project, found, PROJECT, version))
+    args_path = os.path.join(opts.assets, flasher_args_name(version))
+    parts = read_parts(load_json(args_path), opts.assets, args_path)
+    if [p for r, _, p in parts if r == "app"] != [src]:
+        raise Error("%s: the app part is not %s" % (args_path, name))
+    factory = os.path.join(opts.assets, factory_name(version))
+    if not os.path.isfile(factory):
+        raise Error("%s: missing" % factory)
+
     dest = os.path.join(opts.out, version)
     os.makedirs(dest, exist_ok=True)
-    shutil.copyfile(src, os.path.join(dest, name))
+    for path in [p for _, _, p in parts] + [factory]:
+        shutil.copyfile(path, os.path.join(dest, os.path.basename(path)))
+    write_json(os.path.join(opts.out, "manifest.json"), {
+        "name": FIRMWARE_NAME,
+        "version": version,
+        "new_install_prompt_erase": True,
+        "new_install_improv_wait_time": IMPROV_WAIT_S,
+        "builds": [{
+            "chipFamily": "ESP32",
+            "parts": [{"path": "%s/%s" % (version, os.path.basename(p)), "offset": off} for _, off, p in parts],
+        }],
+    })
     assets[0]["browser_download_url"] = "%s%s/%s" % (opts.base_url, version, name)
     rel["assets"] = assets
     write_json(os.path.join(opts.out, "release.json"), rel)
-    print("wrote %s/release.json and %s/%s" % (opts.out, version, name))
+    print("wrote %s/manifest.json, release.json and %s/ (%d parts and the factory image)"
+          % (opts.out, version, len(parts)))
 
 
 def main(argv=None):
@@ -285,7 +322,7 @@ def main(argv=None):
     r.add_argument("--repo", required=True)
     r.add_argument("--notes", required=True)
     r.add_argument("--out", required=True)
-    s = sub.add_parser("site", help="lay out the website's update source from a release")
+    s = sub.add_parser("site", help="lay out a release on the website: installer and update source")
     s.add_argument("--assets", required=True)
     s.add_argument("--base-url", required=True)
     s.add_argument("--out", required=True)

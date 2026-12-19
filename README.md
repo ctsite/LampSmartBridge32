@@ -55,10 +55,12 @@ A classic ESP32 with 4 MB of flash and no PSRAM needed, such as a NodeMCU-32S, o
 
 ## Installing
 
-Download `lampsmartbridge32-<version>-esp32-4mb-factory.bin` from the [latest release](https://github.com/ctsite/LampSmartBridge32/releases/latest), connect the ESP32 by USB and write it at offset 0 with [esptool](https://docs.espressif.com/projects/esptool/):
+Open the [installer](https://ctsite.github.io/LampSmartBridge32/install/) in Chrome or Edge on a computer, connect the ESP32 by USB and press Connect. It writes the latest release and then hands the bridge your Wi-Fi network ([how it works](docs/firmware-update.md#first-install-from-the-browser)). A bridge that already runs LampSmartBridge32 is updated and keeps its settings.
+
+Without such a browser, download `lampsmartbridge32-<version>-esp32-4mb-factory.bin` from the [latest release](https://github.com/ctsite/LampSmartBridge32/releases/latest) and write it at offset 0 with [esptool](https://docs.espressif.com/projects/esptool/):
 
 ```sh
-esptool.py --chip esp32 write_flash 0x0 lampsmartbridge32-0.1.0-esp32-4mb-factory.bin
+python -m esptool --chip esp32 write_flash 0x0 lampsmartbridge32-0.1.0-esp32-4mb-factory.bin
 ```
 
 This erases the board, settings included. Then continue with [First start](#first-start). Later versions install from the bridge's Firmware tab.
@@ -80,7 +82,7 @@ Images are signed for updates, so the build needs a signing key at `keys/signing
 
 ## First start
 
-1. The bridge opens a Wi-Fi hotspot, `LampSmartBridge32-XXXX`. Join it with a phone; the setup page opens (or go to `http://192.168.4.1`). Pick the home network.
+1. If the installer gave the bridge your Wi-Fi, go on with step 2 from its **Visit Device** link. Otherwise the bridge opens a Wi-Fi hotspot, `LampSmartBridge32-XXXX`. Join it with a phone; the setup page opens (or go to `http://192.168.4.1`). Pick the home network.
 2. On the home network, open the address the page shows (`http://lampsmartbridge32-xxxx.local`), create the admin password, and add a lamp: pair it, or copy it from the app.
 3. Choose whether to use HomeKit; if so, scan the code shown with the Home app.
 4. Leave the bridge within a few metres of the lamp.
@@ -114,10 +116,10 @@ Answers come on `stat/<topic>/<lamp>/RESULT`, the lamp's state on `tele/<topic>/
 | `python3 tools/mock_server.py` | The whole HTTP API without a board, for work on the web page; `--help` lists its scenarios |
 | `make -C test/host` | Host tests of the encodings, with the frames from ha-ble-adv's tests, and of the update rules |
 | `python3 tools/i18n.py check` | Every UI language against the English table, and no language hard-coded in code |
-| `python3 tools/build_site.py` | The website's pages from `i18n/site.json`; `--check` fails when they are out of date |
+| `python3 tools/build_site.py` | The website's pages from `i18n/site.json`; `--check` fails when they are out of date, `--out DIR --esp-web-tools` makes a deployable copy with the installer |
 | `python3 tools/site_shots.py` | The website's screenshots, from the mock server in headless Chrome |
 | `tools/capture.py`, `tools/decode_capture.py` | Record and decode what a lamp's app and remote send ([tools/README.md](tools/README.md)) |
-| `python3 tools/release.py` | A release's files from a build, and the update source ([docs/firmware-update.md](docs/firmware-update.md)) |
+| `python3 tools/release.py` | A release's files from a build, and the website's installer manifest and update source ([docs/firmware-update.md](docs/firmware-update.md)) |
 
 Captures and the IDs a lamp is paired with stay out of the repository: anyone in radio range who knows an ID can control the lamp.
 
@@ -128,7 +130,7 @@ Captures and the IDs a lamp is paired with stay out of the repository: anyone in
 | `main/`, `components/` | The firmware. `lsb_codec` (encodings, plain C), `lsb_ble` (sending and listening), `lsb_lamp` (lamps, scenes, pairing, state), `lsb_homekit`, `lsb_web`, `lsb_mqtt`, `lsb_net`, `lsb_settings`, `lsb_log`, `lsb_ota`, `lsb_button` |
 | `web/`, `i18n/` | The web page and its languages |
 | `docs/` | The HTTP API, MQTT, and firmware updates and releases |
-| `site/` | The website, in English and Traditional Chinese |
+| `site/` | The website and its installer, in English and Traditional Chinese |
 | `test/host/` | Host tests for the encodings and the update rules |
 | `tools/` | The mock bridge, the web page and website builds, the release files, and the capture tools; `tools/scanner/` is the capture firmware |
 | `.github/workflows/` | CI, releases (signed builds from a version tag) and the website on GitHub Pages |

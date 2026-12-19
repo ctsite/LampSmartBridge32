@@ -3,12 +3,13 @@ name: Pages
 
 # Checks that the website's committed pages match what tools/build_site.py
 # makes of i18n/site.json, the UI strings and the firmware's scenes, then
-# deploys site/ to GitHub Pages (Pages source: GitHub Actions), with the
-# update source of the latest release under firmware/, where bridges look
-# for updates (docs/firmware-update.md). A release published by
-# release.yml can't trigger other workflows, so this one follows the
-# Release workflow's completion. Runs on the default branch only, which the
-# github-pages environment requires.
+# deploys site/ to GitHub Pages (Pages source: GitHub Actions) with the
+# latest release under firmware/: the web installer's manifest and parts,
+# and the update source where bridges look for updates
+# (docs/firmware-update.md). A release published by release.yml can't
+# trigger other workflows, so this one follows the Release workflow's
+# completion. Runs on the default branch only, which the github-pages
+# environment requires.
 on:
   push:
     branches: [main]
@@ -47,12 +48,11 @@ jobs:
       - name: Committed pages are up to date
         run: python3 tools/build_site.py --check
 
-      - name: Website
-        run: python3 tools/build_site.py --out _site
-
-      # The latest release's app image and release.json go to
-      # _site/firmware/. Before the first release there is none.
-      - name: Update source
+      # The latest release's parts, factory image, manifest.json and
+      # release.json go to _site/firmware/, where the install pages find
+      # them. Before the first release there is none, and the install pages
+      # say so.
+      - name: Latest release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -67,10 +67,13 @@ jobs:
           fi
           dir="$RUNNER_TEMP/release"
           gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$dir" \
-            --pattern "lampsmartbridge32-$tag-esp32-4mb.bin" --pattern SHA256SUMS --pattern release.json
-          (cd "$dir" && sha256sum --check --strict --ignore-missing SHA256SUMS)
+            --pattern "lampsmartbridge32-$tag-*" --pattern SHA256SUMS --pattern release.json
+          (cd "$dir" && sha256sum --check --strict SHA256SUMS)
           base=$(python3 -c 'import sys; sys.path.insert(0, "tools"); import build_site; print(build_site.BASE)')
           python3 tools/release.py site --assets "$dir" --base-url "${base}firmware/" --out _site/firmware
+
+      - name: Website, with the pinned ESP Web Tools
+        run: python3 tools/build_site.py --out _site --esp-web-tools
 
       - uses: actions/upload-pages-artifact@v4
         with:

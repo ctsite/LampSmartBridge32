@@ -72,8 +72,8 @@
     "start_h2": "Set it up",
     "start_steps": [
       ["An ESP32", "A classic ESP32 with 4 MB of flash, such as a NodeMCU-32S, on USB power in the lamp's room: Bluetooth only reaches a few metres."],
-      ["Install the firmware", "Download the `-factory.bin` file of the [latest release]({repo}/releases/latest) and write it at offset 0 over USB with esptool, as the [README]({blob}README.md#installing) shows. Later versions install from the bridge's own page."],
-      ["Join its hotspot", "Join `LampSmartBridge32-XXXX` with a phone. The setup page opens; pick your home Wi-Fi."],
+      ["Install the firmware", "Plug the board into a computer and use [the installer](install/) in Chrome or Edge; it also hands the bridge your Wi-Fi. Later versions install from the bridge's own page."],
+      ["Or join its hotspot", "Without Wi-Fi from the installer, the bridge opens `LampSmartBridge32-XXXX`. Join it with a phone; the setup page opens, and you pick your home Wi-Fi."],
       ["Add the lamp", "Open the address the page shows, create the admin password, then pair the lamp or copy it from the app."],
       ["HomeKit, if you like", "Turn it on and scan the code with the Home app, or leave it off and use MQTT."]
     ],
@@ -87,7 +87,51 @@
     "foot": [
       "LampSmartBridge32 is free software under the [GNU GPL, version 3 or later]({blob}LICENSE). The encodings are ported from [NicoIIT/ha-ble-adv](https://github.com/NicoIIT/ha-ble-adv) and [katriyda/lampsmart-pro-remote](https://github.com/katriyda/lampsmart-pro-remote) (MIT).",
       "LampSmartBridge32 is not affiliated with the makers of the lamps or their apps. Apple Home and HomeKit are trademarks of Apple Inc."
-    ]
+    ],
+    "nav_install": "Install",
+    "cta_install": "Install from your browser",
+    "inst_title": "Install LampSmartBridge32 on an ESP32 from your browser",
+    "inst_desc": "Install the LampSmartBridge32 firmware on a classic ESP32 over USB from your browser, then hand it your Wi-Fi. With instructions for esptool.",
+    "inst_h1": "Install LampSmartBridge32",
+    "inst_lede": "Connect the ESP32 board to this computer with a USB cable and press Connect. The installer writes the latest release and then hands the bridge your Wi-Fi, all in your browser.",
+    "req_h2": "Before you start",
+    "reqs": [
+      ["Board", "A classic ESP32 with 4 MB of flash or more, such as a NodeMCU-32S or an ESP32 DevKitC. Not ESP32-S2, S3, C3 or C6."],
+      ["Browser", "Chrome or Edge on a computer, or Chrome on Android. Not iPhone or iPad."],
+      ["Cable", "A USB cable that carries data, not one that only charges."]
+    ],
+    "connect": "Connect",
+    "unsupported": "This browser can't install firmware on an ESP32. Use Chrome or Edge on a computer, or Chrome on Android, or [install with esptool](#esptool). iPhone and iPad can't install firmware.",
+    "not_allowed": "Installing needs a secure page. Open this page over `https://`.",
+    "ewt_missing": "The installer didn't load. Reload the page, or [install with esptool](#esptool).",
+    "noscript": "The installer needs JavaScript. Without it, [install with esptool](#esptool).",
+    "keep_p": "A board that already runs LampSmartBridge32 is updated and keeps its settings and lamps; if it runs this version already, there is nothing to install. On any other board the installer asks whether to erase it first.",
+    "usb_help": "USB connection help",
+    "help_rows": [
+      ["Port", "If the board isn't in the list, try another cable or USB port: many cables only charge."],
+      ["Driver", "Most boards talk over a CP210x or CH34x USB-to-serial chip, which may need its driver: [CP210x (Silicon Labs)](https://www.silabs.com/developers/usb-to-uart-bridge-vcp-drivers), [CH34x (WCH)](https://www.wch-ic.com/downloads/CH341SER_ZIP.html)."],
+      ["BOOT button", "If connecting fails, hold the board's BOOT button while you press Connect, and let go once installing starts."]
+    ],
+    "rel_latest": "Latest release: {version}",
+    "rel_notes": "Release notes",
+    "rel_source": "Source code for {version}",
+    "rel_none_h": "No release yet",
+    "rel_none_p": "The installer offers the latest release once one is out. Until then, [build the firmware]({blob}README.md#building) and flash it with `idf.py flash`.",
+    "after_h2": "After installing",
+    "after": [
+      "The installer asks for your Wi-Fi network and hands it to the bridge. Then **Visit Device** opens the bridge's page, where you create the admin password and add your lamp.",
+      "If you skip that, join the bridge's `LampSmartBridge32-XXXX` hotspot with your phone and pick your Wi-Fi there.",
+      "Erasing clears the settings and the lamps the bridge knows, and makes a new HomeKit code. Pair the lamps again, and if HomeKit was on, remove the old bridge from the Home app and add it again with the new code.",
+      "Later versions install from the bridge's own page, on its Firmware tab."
+    ],
+    "dialog_lang": "",
+    "adv_h2": "More ways to install",
+    "esptool_h2": "Install with esptool",
+    "esptool_p": "Without a supported browser, flash from a terminal with [esptool](https://github.com/espressif/esptool) (`pip install esptool`). Download the files and run the command in the folder that holds them.",
+    "esptool_factory": "**New install: one file.** The factory image holds every part and is written at 0x0. It erases the settings, the lamps and the HomeKit code, like the installer's erase.",
+    "esptool_parts": "**Update: the separate parts.** Written one by one, they keep the settings and lamps of a bridge that already runs LampSmartBridge32.",
+    "esptool_none": "The files and commands appear here once a release is out.",
+    "ewt_credit": "The installer is [ESP Web Tools](https://github.com/esphome/esp-web-tools) {version} by the ESPHome project, served from this site under the Apache License 2.0 ([licence]({license}))."
   },
   "zh-Hant": {
     "shot_lamp_names": ["客廳", "臥室", "書房"],
@@ -158,8 +202,8 @@
     "start_h2": "開始設定",
     "start_steps": [
       ["準備一片 ESP32", "有 4 MB 快閃記憶體的經典款 ESP32，例如 NodeMCU-32S，用 USB 供電放在燈所在的房間：藍牙只傳得到幾公尺。"],
-      ["安裝韌體", "從[最新發行版]({repo}/releases/latest)下載 `-factory.bin` 檔，照 [README]({blob}README.md#installing) 用 esptool 透過 USB 從位址 0 寫入。之後的新版本直接在橋接器的網頁上安裝。"],
-      ["連上它的熱點", "用手機連上 `LampSmartBridge32-XXXX`，設定頁會自動打開，選擇家裡的 Wi-Fi。"],
+      ["安裝韌體", "把開發板接上電腦，用 Chrome 或 Edge 打開[安裝程式](install/)，它也會把 Wi-Fi 設定交給橋接器。之後的新版本直接在橋接器的網頁上安裝。"],
+      ["或連上它的熱點", "沒有在安裝程式設定 Wi-Fi 的話，橋接器會開啟 `LampSmartBridge32-XXXX` 熱點。用手機連上，設定頁會自動打開，選擇家裡的 Wi-Fi。"],
       ["加入燈", "打開設定頁顯示的網址，建立管理密碼，再配對燈或從 App 複製。"],
       ["需要的話開啟 HomeKit", "開啟後用「家庭」App 掃描代碼；或保持關閉，改用 MQTT。"]
     ],
@@ -173,6 +217,50 @@
     "foot": [
       "LampSmartBridge32 是自由軟體，以 [GNU GPL 第 3 版或更新版本]({blob}LICENSE)授權。燈的編碼移植自 [NicoIIT/ha-ble-adv](https://github.com/NicoIIT/ha-ble-adv) 和 [katriyda/lampsmart-pro-remote](https://github.com/katriyda/lampsmart-pro-remote)（MIT）。",
       "本專案與燈具及其 App 的製造商無關。Apple「家庭」和 HomeKit 是 Apple Inc. 的商標。"
-    ]
+    ],
+    "nav_install": "安裝",
+    "cta_install": "用瀏覽器安裝",
+    "inst_title": "LampSmartBridge32 安裝｜用瀏覽器透過 USB 寫入 ESP32",
+    "inst_desc": "用瀏覽器透過 USB 把 LampSmartBridge32 韌體安裝到經典款 ESP32，再設定 Wi-Fi。另附 esptool 安裝說明。",
+    "inst_h1": "安裝 LampSmartBridge32",
+    "inst_lede": "用 USB 線把 ESP32 開發板接上這台電腦，按「連線」。安裝程式會寫入最新版本，再把 Wi-Fi 設定交給橋接器，全部在瀏覽器裡完成。",
+    "req_h2": "開始之前",
+    "reqs": [
+      ["開發板", "有 4 MB 以上快閃記憶體的經典款 ESP32，例如 NodeMCU-32S 或 ESP32 DevKitC。不支援 ESP32-S2、S3、C3、C6。"],
+      ["瀏覽器", "電腦上的 Chrome 或 Edge，或 Android 上的 Chrome。iPhone 和 iPad 不行。"],
+      ["傳輸線", "能傳輸資料的 USB 線，不是只能充電的那種。"]
+    ],
+    "connect": "連線",
+    "unsupported": "這個瀏覽器無法把韌體安裝到 ESP32。請在電腦上使用 Chrome 或 Edge，或在 Android 上使用 Chrome，也可以[改用 esptool 安裝](#esptool)。iPhone 和 iPad 無法安裝韌體。",
+    "not_allowed": "安裝需要安全連線，請用 `https://` 開啟這個頁面。",
+    "ewt_missing": "安裝程式沒有載入。請重新整理頁面，或[改用 esptool 安裝](#esptool)。",
+    "noscript": "安裝程式需要 JavaScript。無法使用時，請[改用 esptool 安裝](#esptool)。",
+    "keep_p": "已經在執行 LampSmartBridge32 的開發板會直接更新，設定和燈都保留；如果已經是這個版本，就沒有東西要安裝。其他開發板，安裝程式會先問要不要抹除。",
+    "usb_help": "USB 連線疑難排解",
+    "help_rows": [
+      ["連接埠", "清單裡沒有開發板的話，換一條線或換一個 USB 埠試試：很多線只能充電。"],
+      ["驅動程式", "大多數開發板透過 CP210x 或 CH34x USB 轉序列晶片連線，可能需要安裝驅動程式：[CP210x（Silicon Labs）](https://www.silabs.com/developers/usb-to-uart-bridge-vcp-drivers)、[CH34x（WCH）](https://www.wch-ic.com/downloads/CH341SER_ZIP.html)。"],
+      ["BOOT 按鈕", "如果連線失敗，請按住開發板上的 BOOT 按鈕再按「連線」，開始安裝後再放開。"]
+    ],
+    "rel_latest": "最新版本：{version}",
+    "rel_notes": "版本說明",
+    "rel_source": "{version} 的原始碼",
+    "rel_none_h": "尚未發布版本",
+    "rel_none_p": "有版本發布後，安裝程式就會提供最新版本。在那之前，請[自行建置韌體]({blob}README.md#building)，再用 `idf.py flash` 寫入。",
+    "after_h2": "安裝之後",
+    "after": [
+      "安裝程式會詢問 Wi-Fi 網路並交給橋接器。接著按 **Visit Device** 打開橋接器的頁面，建立管理密碼、加入你的燈。",
+      "如果略過這一步，用手機連上橋接器的 `LampSmartBridge32-XXXX` 熱點，在那裡選擇 Wi-Fi。",
+      "抹除會清掉設定和橋接器記得的燈，並產生新的 HomeKit 代碼。請重新配對燈；如果開過 HomeKit，先在「家庭」App 移除舊的橋接器，再用新代碼加入。",
+      "之後的新版本，直接在橋接器網頁的「韌體」分頁安裝。"
+    ],
+    "dialog_lang": "安裝程式的視窗只有英文介面。",
+    "adv_h2": "其他安裝方式",
+    "esptool_h2": "用 esptool 安裝",
+    "esptool_p": "如果沒有支援的瀏覽器，可以在終端機用 [esptool](https://github.com/espressif/esptool)（`pip install esptool`）寫入。下載檔案後，在存放檔案的資料夾執行指令。",
+    "esptool_factory": "**全新安裝：只要一個檔案。**合併檔包含所有部分，從 0x0 寫入。它會清除設定、燈和 HomeKit 代碼，和安裝程式的抹除一樣。",
+    "esptool_parts": "**更新：分開的檔案。**逐一寫入，已在執行 LampSmartBridge32 的橋接器會保留設定和燈。",
+    "esptool_none": "版本發布後，這裡會列出檔案和指令。",
+    "ewt_credit": "安裝程式使用 ESPHome 專案的 [ESP Web Tools](https://github.com/esphome/esp-web-tools) {version}，依 Apache License 2.0（[授權條款]({license})）由本網站提供。"
   }
 }

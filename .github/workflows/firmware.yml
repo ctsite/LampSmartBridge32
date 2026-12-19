@@ -84,6 +84,22 @@ jobs:
           python3 tools/release.py assets --version "$version" --build-dir build --out dist
           rm -rf keys
 
+      # What the Pages workflow does with a release, done on this build: the
+      # web installer's manifest and parts, and install pages that offer them.
+      - name: Lay out the release as the website does
+        run: |
+          version=$(tr -d ' \r\n' < version.txt)
+          t="$RUNNER_TEMP/site-check"
+          mkdir -p "$t/release"
+          cp dist/* "$t/release/"
+          printf -- '- Check\n' > "$t/notes.md"
+          python3 tools/release.py release-json --version "$version" --assets "$t/release" \
+            --repo "$GITHUB_REPOSITORY" --notes "$t/notes.md" --out "$t/release/release.json"
+          python3 tools/release.py site --assets "$t/release" --base-url https://example.org/firmware/ \
+            --out "$t/site/firmware"
+          python3 tools/build_site.py --out "$t/site"
+          grep -q '<esp-web-install-button manifest="../firmware/manifest.json">' "$t/site/install/index.html"
+
       - uses: actions/upload-artifact@v4
         with:
           name: firmware
