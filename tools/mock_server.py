@@ -65,9 +65,14 @@ SCENARIOS = {
     "lamps": (["some", "none"], "lamps on the bridge in normal mode: three, or none (the empty list)"),
     "listen": (["hears", "quiet"], "listening hears the app and a remote, or only undecoded adverts"),
     "mqtt": (["ok", "error"], "MQTT connection result"),
-    "upload": (["auto", "ok", "not_firmware", "wrong_chip", "upload_failed", "busy", "rollback"],
-               "firmware upload; auto: by content (no 0xE9 first byte: not_firmware; the text CHIP-S3, BROKEN "
-               "or ROLLBACK picks wrong_chip, upload_failed or a rollback after the restart)"),
+    "upload": (["auto", "ok", "not_firmware", "wrong_chip", "wrong_build", "unsigned", "bad_signature",
+                "upload_failed", "busy", "rollback"],
+               "firmware upload; auto: by content (no 0xE9 first byte: not_firmware; the text CHIP-S3, BROKEN, "
+               "UNSIGNED or ROLLBACK picks wrong_chip, upload_failed, unsigned or a rollback after the restart)"),
+    "release": (["newer", "same", "failed", "offline"],
+                "release check: a newer release, none newer, the release source can't be read, or no Wi-Fi"),
+    "install": (["ok", "download_failed", "bad_signature", "not_newer", "rollback", "nosize"],
+                "what installing the newer release comes to; nosize: a download without a percentage"),
     "sessions": (["drop", "keep"], "whether a restart ends login sessions"),
     "homekit": (["ok", "unpaired", "no_memory", "failed"],
                 "HomeKit starts and a Home app pairs 20 s after the code shows; starts but nobody pairs; or can't start"),
@@ -80,6 +85,9 @@ HOSTNAME = "lampsmartbridge32-%s" % BRIDGE_ID.lower()
 TOPIC_DEFAULT = "lampsmart_%s" % BRIDGE_ID.lower()
 VERSION = "0.1.0"
 UPLOADED = "0.1.1-dev"
+RELEASE = "0.2.0"
+RELEASE_NOTES = "0.2.0\n\n- Updates from the internet: check and install from the Firmware tab.\n- A second line of notes.\n"
+OTA_SOURCE = "ctsite.github.io/LampSmartBridge32/firmware"
 MAX_LAMPS = 16
 MAX_FOLLOW = 4
 PAIR_SECONDS = 12
@@ -208,7 +216,7 @@ class Bridge:
         self.started = now()
         self.reset_reason = "power_on"
         self.version, self.slot = VERSION, "ota_0"
-        self.ota = {"phase": "idle", "pct": None, "error": None}
+        self.ota = {"phase": "idle", "pct": None, "error": None, "version": None}
         self.hostname = HOSTNAME
         self.scan = {"scanning": False, "networks": []}
         self.wifi = {"phase": "idle", "error": None, "ssid": None, "ip": None, "hostname": HOSTNAME}
@@ -657,6 +665,8 @@ class Handler(BaseHTTPRequestHandler):
         ("PUT", r"/api/homekit", "put_homekit", "session"),
         ("DELETE", r"/api/homekit/pairings", "delete_homekit_pairings", "session"),
         ("GET", r"/api/firmware", "get_firmware", "session"),
+        ("POST", r"/api/firmware/check", "post_firmware_check", "session"),
+        ("POST", r"/api/firmware/install", "post_firmware_install", "session"),
         ("POST", r"/api/firmware/upload", "post_firmware_upload", "session"),
     ]
 
@@ -1251,7 +1261,79 @@ class Handler(BaseHTTPRequestHandler):
 
     def get_firmware(self, query):
         b = self.b
-        self.send(200, {"version": b.version, "build": "esp32-4mb", "slot": b.slot, "ota": dict(b.ota)})
+        self.send(200, {"version": b.version, "slot": b.slot, "previous": None, "source": OTA_SOURCE,
+                        "chip": "ESP32", "build": "esp32-4mb", "ota": dict(b.ota)})
+
+    def _ota_busy(self):
+        return self.b.ota["phase"] in ("download", "upload", "verify", "restart")
+
+    def _release_notes(self):
+        return [l[2:].strip() for l in RELEASE_NOTES.splitlines() if l.startswith("- ")]
+
+    def post_firmware_check(self, query):
+        b, outcome = self.b, self.b.sc["release"]
+        if self._ota_busy():
+            return self.err(409, "busy")
+        if outcome == "offline":
+            return self.err(409, "offline")
+        if outcome == "failed":
+            b.log("W", "ota", "Release check failed: ESP_ERR_HTTP_CONNECT, HTTP 0")
+            return self.err(502, "check_failed")
+        if outcome == "newer" and b.version != RELEASE:
+            b.log("I", "ota", "Latest release %s, newer than this version" % RELEASE)
+            return self.send(200, {"latest": RELEASE, "available": True, "notes": self._release_notes()})
+        b.log("I", "ota", "Latest release %s" % b.version)
+        self.send(200, {"latest": b.version, "available": False, "notes": []})
+
+    def post_firmware_install(self, query):
+        b, outcome = self.b, self.b.sc["install"]
+        if self._ota_busy():
+            return self.err(409, "busy")
+        if b.sc["release"] == "offline":
+            return self.err(409, "offline")
+        if b.sc["release"] != "newer" or b.version == RELEASE:
+            return self.err(502, "check_failed")
+        sized = outcome != "nosize"
+        b.ota.update(phase="download", pct=0 if sized else None, error=None, version=RELEASE)
+        b.log("I", "ota", "Downloading version %s" % RELEASE)
+
+        def run():
+            for pct in range(0, 101, 5):
+                time.sleep(0.3)
+                with b.lock:
+                    if outcome == "download_failed" and pct >= 40:
+                        b.ota.update(phase="rejected", pct=None, error="download_failed")
+                        b.log("W", "ota", "Install failed: download_failed (ESP_ERR_HTTP_FETCH_HEADER)")
+                        return
+                    if outcome == "not_newer":
+                        b.ota.update(phase="rejected", pct=None, error="not_newer")
+                        b.log("W", "ota", "Downloaded image %s is not newer than %s" % (b.version, b.version))
+                        return
+                    if sized:
+                        b.ota["pct"] = pct
+            with b.lock:
+                b.ota.update(phase="verify", pct=None)
+            time.sleep(1.0)
+            with b.lock:
+                if outcome == "bad_signature":
+                    b.ota.update(phase="rejected", pct=None, error="bad_signature")
+                    b.log("W", "ota", "Install failed: bad_signature (ESP_ERR_OTA_VALIDATE_FAILED)")
+                    return
+                b.log("I", "ota", "Version %s downloaded and its signature checked; restarting" % RELEASE)
+                b.ota.update(phase="restart", pct=None)
+
+            def swap():
+                if outcome == "rollback":
+                    b.ota.update(phase="idle", pct=None, error=None, version=None)
+                    b.reset_reason = "rollback"
+                    b.log("E", "ota", "new firmware didn't start, rolled back")
+                else:
+                    b.version = RELEASE
+                    b.slot = "ota_1" if b.slot == "ota_0" else "ota_0"
+                    b.ota.update(phase="done", pct=None, error=None, version=RELEASE)
+            b.restart("update", swap)
+        threading.Thread(target=run, daemon=True).start()
+        self.send(202, {})
 
     def post_firmware_upload(self, query):
         b, data = self.b, self._body
@@ -1263,6 +1345,8 @@ class Handler(BaseHTTPRequestHandler):
                 outcome = "wrong_chip"
             elif b"BROKEN" in data:
                 outcome = "upload_failed"
+            elif b"UNSIGNED" in data:
+                outcome = "unsigned"
             elif b"ROLLBACK" in data:
                 outcome = "rollback"
             else:
@@ -1270,10 +1354,12 @@ class Handler(BaseHTTPRequestHandler):
         if outcome == "busy":
             return self.err(409, "busy")
         b.ota.update(phase="verify", pct=None, error=None)
-        if outcome in ("not_firmware", "wrong_chip", "upload_failed"):
+        if outcome in ("not_firmware", "wrong_chip", "wrong_build", "unsigned", "bad_signature", "upload_failed"):
             b.ota.update(phase="rejected", pct=None, error=outcome)
             b.log("W", "ota", "rejected upload (%d bytes): %s, boot slot unchanged" % (len(data), outcome))
-            return self.err(400, outcome)
+            extra = {"wrong_chip": {"image_chip": "ESP32-S3", "chip": "ESP32"},
+                     "wrong_build": {"image_flash": "8MB", "flash": "4MB"}}.get(outcome, {})
+            return self.send(400, dict({"error": outcome}, **extra))
         b.log("I", "ota", "received %d bytes, restarting into the new firmware" % len(data))
 
         def swap():

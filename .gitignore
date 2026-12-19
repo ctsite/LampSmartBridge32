@@ -4,6 +4,9 @@ sdkconfig
 sdkconfig.old
 managed_components/
 
+# Firmware signing keys must never be committed
+/keys/
+
 # Captures carry the IDs real lamps are paired with
 capture*.log
 

@@ -418,48 +418,113 @@ A.mqSave = function () {
 // ---- Firmware --------------------------------------------------------------
 
 function loadFw() {
-  return api('GET', '/api/firmware', undefined, {timeout: 5000}).then(function (r) { if (r.ok) S.fw = r.data; });
+  var inst = S.fwInst;
+  return api('GET', '/api/firmware', undefined, {timeout: 5000, quiet: inst ? 1 : 0}).then(function (r) {
+    if (r.ok) S.fw = r.data;
+    if (!inst || inst !== S.fwInst) return;
+    // A download the page started: once the bridge restarts into it, or
+    // stops answering, wait for it as after an upload.
+    var ph = r.ok ? r.data.ota && r.data.ota.phase : null;
+    if (ph === 'restart' || (!r.ok && !r.status)) {
+      S.fwInst = null;
+      S.fwAfter = {from: inst.from};
+      waitRestart(t('waitUpdate'), '#fw');
+    } else if (r.status === 401) {
+      // Already back from the restart, which ended the session.
+      S.fwInst = null;
+      S.fwAfter = {from: inst.from};
+      needLogin();
+    } else if (ph !== 'download' && ph !== 'verify') S.fwInst = null;
+  });
 }
 // Back from an update: the old version must not show as a rollback while
 // the new state loads.
 ENTER.fw = function () { if (S.fwAfter) S.fw = null; loadFw().then(R); };
-// Phases in which the bridge is taking an image: no second upload then.
-var FW_BUSY = {upload: 1, verify: 1, restart: 1};
-POLL.fw = [function () { return S.fw && S.fw.ota && FW_BUSY[S.fw.ota.phase] ? 2000 : 15000; }, loadFw];
+// Phases in which the bridge is taking an image: no second one then.
+var FW_BUSY = {download: 1, upload: 1, verify: 1, restart: 1};
+POLL.fw = [function () { return S.fwInst || S.fw && S.fw.ota && FW_BUSY[S.fw.ota.phase] ? 2000 : 15000; }, loadFw];
 
 function rejText(e) { return ('rej.' + e) in BASE ? t('rej.' + e) : errText({status: 400, error: e}); }
+
+// An address breaks only after a "/", never inside a word.
+function urlRow(k, v) {
+  return v ? '<div class="r"><span class="k">' + esc(k) + '</span><span class="v url">' + esc(v).replace(/\//g, '/<wbr>') + '</span></div>' : '';
+}
+function progress(label, pct, note) {
+  var ind = pct == null;
+  return '<div class="pc"><div class="hdr"><span class="el">' + esc(label) + '</span><span>' + (ind ? '' : T('u.pct', {n: pct})) + '</span></div>' +
+    '<div class="prog' + (ind ? ' ind' : '') + '" role="progressbar" aria-valuemin="0" aria-valuemax="100"' + (ind ? '' : ' aria-valuenow="' + pct + '"') + ' aria-label="' + esc(label) + '">' +
+    '<i' + (ind ? '' : ' style="width:' + pct + '%"') + '></i></div><p class="note" style="margin:12px 0 0">' + note + '</p></div>';
+}
 
 V.fw = function () {
   var f = S.fw, h = head(t('fwTitle'));
   if (!f) return h + hd(t('loading')) + card(skel(t('loading'), 2), 't0');
-  var o = f.ota || {}, up = S.up;
-  h += card(row(t('fk.run'), f.version) + row(t('fk.build'), f.build) + row(t('fk.slot'), f.slot), 'm16');
-  if (up) {
-    var label = up.phase === 'verify' ? t('ph.verify') : t('ph.upload', {f: up.file});
-    h += '<div class="pc"><div class="hdr"><span class="el">' + esc(label) + '</span><span>' + (up.phase === 'verify' ? '' : T('u.pct', {n: up.pct})) + '</span></div>' +
-      '<div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + up.pct + '" aria-label="' + esc(label) + '">' +
-      '<i style="width:' + up.pct + '%"></i></div><p class="note" style="margin:12px 0 0">' + T('fwKeepPower', {v: f.version}) + '</p></div>';
-    return h;
-  }
-  // What the last upload came to: rejected here, or after the restart.
+  var o = f.ota || {}, up = S.up, chk = S.fwChk;
+  h += card(row(t('fk.run'), f.version) + row(t('fk.build'), f.build) + row(t('fk.slot'), f.slot) + urlRow(t('fk.src'), f.source), 'm16');
+  var keep = T('fwKeepPower', {v: f.version});
+  if (up) return h + progress(up.phase === 'verify' ? t('ph.verify') : t('ph.upload', {f: up.file}), up.phase === 'verify' ? 100 : up.pct, keep);
+  // A download, from this page or another one.
+  if (o.phase === 'download') return h + progress(t('ph.download', {v: o.version || ''}), o.pct == null ? null : o.pct, keep);
+  if (o.phase === 'verify' || o.phase === 'restart') return h + progress(t('ph.verify'), 100, keep);
+  // What the last update came to: rejected here, or after the restart.
   if (S.fwAfter && S.fwAfter.from) {
     if (o.phase === 'rejected' || S.fwAfter.from === f.version) h += '<div class="alert" role="alert"><span class="bad">' + ic('bang', 22) + '</span><span><b>' + T('fwBackTitle') + '</b>' + T('fwBack', {v: f.version}) + '</span></div>';
     else h += '<div class="alert g">' + ic('tick', 20) + '<span>' + T('fwDone', {v: f.version}) + '</span></div>';
   }
-  if (S.fwRej) {
-    h += '<div class="alert" role="alert"><span class="bad">' + ic('bang', 22) + '</span><span><b>' + T('fwRejTitle') + '</b>' + esc(rejText(S.fwRej)) +
+  var rej = S.fwRej || (o.phase === 'rejected' && o.error && !S.fwAfter ? o.error : null);
+  if (rej) {
+    h += '<div class="alert" role="alert"><span class="bad">' + ic('bang', 22) + '</span><span><b>' + T('fwRejTitle') + '</b>' + esc(rejText(rej)) +
       '<br><span style="color:var(--sub)">' + T('fwStill', {v: f.version}) + '</span></span></div>';
   }
-  h += btn(t('fwUpload'), 'fwPick', {cls: 'mt', off: !!FW_BUSY[o.phase]});
-  if (FW_BUSY[o.phase]) h += '<p class="note">' + T('fwBusy') + '</p>';
-  return h + '<p class="note">' + T('fwNote', {build: f.build || ''}) + '</p>';
+  if (chk && chk.available) {
+    h += '<div class="pc"><div style="font-size:17px;font-weight:600">' + T('fwAvail', {v: chk.latest}) + '</div>' +
+      (chk.notes && chk.notes.length ? '<div class="tips" style="padding:4px 0 0">' + chk.notes.map(function (n) { return '<div>' + esc(n) + '</div>'; }).join('') + '</div>' : '') +
+      btn(S.busy.inst ? t('fwStarting') : t('fwInstall', {v: chk.latest}), 'fwInstall', {cls: 'sm mt', off: S.busy.inst}) + '</div>';
+  }
+  var busy = !!FW_BUSY[o.phase];
+  h += '<div class="ac">' + btn(S.busy.chk ? t('fwChecking') : t('fwCheck'), 'fwCheck', {cls: 'sm' + (chk && chk.available ? ' b2' : ''), off: S.busy.chk || busy}) +
+    btn(t('fwUpload'), 'fwPick', {cls: 'sm b2', off: busy}) + '</div>';
+  if (chk && !chk.available) h += '<p class="note">' + (chk.err ? esc(chk.err) : T('fwLatest', {v: chk.latest || f.version})) + '</p>';
+  if (busy) h += '<p class="note">' + T('fwBusy') + '</p>';
+  return h + '<p class="note">' + T('fwNote', {file: 'lampsmartbridge32-' + f.version + '-' + (f.build || '') + '.bin'}) + '</p><p class="note">' + T('fwSigned') + '</p>';
+};
+A.fwCheck = function () {
+  S.busy.chk = true;
+  S.fwRej = null;
+  S.fwAfter = null;
+  api('POST', '/api/firmware/check', undefined, {timeout: 30000}).then(function (r) {
+    S.busy.chk = false;
+    S.fwChk = r.ok ? r.data : r.status === 401 ? null : {available: false, err: errText(r)};
+    R();
+  });
+  R();
+};
+A.fwInstall = function () {
+  var v = S.fwChk && S.fwChk.latest, from = S.fw && S.fw.version;
+  S.busy.inst = true;
+  S.fwRej = null;
+  api('POST', '/api/firmware/install', undefined, {timeout: 30000}).then(function (r) {
+    S.busy.inst = false;
+    if (r.ok) {
+      S.fwChk = null;
+      S.fwInst = {from: from};
+      if (S.fw) S.fw.ota = {phase: 'download', pct: 0, error: null, version: v};
+    } else fail(r);
+    R();
+  });
+  R();
 };
 A.fwPick = function () { document.getElementById('f-bin').click(); };
 // Streams the file to the bridge. XMLHttpRequest, because fetch can't
 // report upload progress.
 function fwUpload(file) {
-  S.fwRej = null;
+  S.fwChk = null;
   S.fwAfter = null;
+  // A factory image (-factory.bin) is for a first install over USB: it
+  // holds the bootloader and partition table too.
+  if (/-factory\.bin$/i.test(file.name)) { S.fwRej = 'factory'; R(); return; }
+  S.fwRej = null;
   S.up = {phase: 'upload', pct: 0, file: file.name};
   var from = S.fw && S.fw.version;
   var x = new XMLHttpRequest();
@@ -492,4 +557,4 @@ function fwUpload(file) {
 }
 // The outcome of an upload stays until the page is left; signing in again
 // after the restart doesn't count.
-LEAVE.fw = function (to) { if (!LOGIN_SCREENS[to]) S.fwAfter = S.fwRej = null; };
+LEAVE.fw = function (to) { if (!LOGIN_SCREENS[to]) S.fwAfter = S.fwRej = S.fwChk = null; };

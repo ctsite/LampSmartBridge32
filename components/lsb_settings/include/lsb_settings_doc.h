@@ -30,10 +30,6 @@ void lsb_json_set_bool(cJSON *obj, const char *name, bool value);
 void lsb_json_set_null(cJSON *obj, const char *name);
 void lsb_json_set_item(cJSON *obj, const char *name, cJSON *item); // takes ownership
 
-// Compare dotted versions ("0.4.1"): <0, 0, >0. Pre-release suffixes after
-// '-' sort before the release.
-int lsb_version_compare(const char *a, const char *b);
-
 // Whether a document key may be stored and restored: 1..15 characters of
 // [A-Za-z0-9_].
 bool lsb_settings_key_valid(const char *key);

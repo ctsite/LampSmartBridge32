@@ -14,8 +14,26 @@ CONFIG_ESP_SYSTEM_EVENT_TASK_STACK_SIZE=4096
 CONFIG_ESP_TIMER_TASK_STACK_SIZE=4096
 CONFIG_ESP_TASK_WDT_TIMEOUT_S=15
 
-# Updates by upload; a new image that doesn't come up is rolled back.
+# Updates (docs/firmware-update.md): rollback, and images signed with the
+# project key, checked on update only. ECDSA, because the classic ESP32's
+# RSA scheme needs chip revision 3. Secure Boot and flash encryption stay
+# off, so serial flashing stays open (GPL-3.0). The key file is git-ignored;
+# CI writes it from a repository secret.
 CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+CONFIG_SECURE_SIGNED_APPS_NO_SECURE_BOOT=y
+CONFIG_SECURE_SIGNED_ON_UPDATE_NO_SECURE_BOOT=y
+CONFIG_SECURE_BOOT_BUILD_SIGNED_BINARIES=y
+CONFIG_SECURE_SIGNED_APPS_ECDSA_SCHEME=y
+CONFIG_SECURE_BOOT_SIGNING_KEY="keys/signing_key_ecdsa.pem"
+
+# mbedTLS for the release check and download (and MQTT over TLS): buffers
+# only while a connection needs them, the common CAs, and no copy of the
+# peer's certificate after the handshake (about 4 KB less).
+CONFIG_MBEDTLS_DYNAMIC_BUFFER=y
+CONFIG_MBEDTLS_DYNAMIC_FREE_CONFIG_DATA=y
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_CMN=y
+# CONFIG_MBEDTLS_SSL_KEEP_PEER_CERTIFICATE is not set
 CONFIG_BOOTLOADER_LOG_LEVEL_WARN=y
 
 CONFIG_LOG_DEFAULT_LEVEL_INFO=y

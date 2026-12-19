@@ -568,6 +568,41 @@ static esp_err_t get_firmware(web_ctx_t *ctx)
     return web_json(ctx->req, 200, lsb_ota_firmware_json());
 }
 
+// The latest release from the release source (docs/firmware-update.md).
+static esp_err_t post_firmware_check(web_ctx_t *ctx)
+{
+    if (lsb_ota_busy()) {
+        return web_error(ctx->req, 409, "busy");
+    }
+    cJSON *r = NULL;
+    esp_err_t err = lsb_ota_check(&r);
+    if (err == ESP_ERR_INVALID_STATE) {
+        return web_error(ctx->req, 409, "offline");
+    }
+    if (err != ESP_OK) {
+        return web_error(ctx->req, 502, "check_failed");
+    }
+    return web_json(ctx->req, 200, r);
+}
+
+static esp_err_t post_firmware_install(web_ctx_t *ctx)
+{
+    if (!lsb_net_connected()) {
+        return web_error(ctx->req, 409, "offline");
+    }
+    esp_err_t err = lsb_ota_install_latest();
+    if (err == ESP_ERR_INVALID_STATE) {
+        return web_error(ctx->req, 409, "busy");
+    }
+    if (err == ESP_ERR_NO_MEM) {
+        return web_error(ctx->req, 503, "no_memory");
+    }
+    if (err != ESP_OK) {
+        return web_error(ctx->req, 502, "check_failed");
+    }
+    return ok(ctx, 202);
+}
+
 static esp_err_t upload_error(web_ctx_t *ctx, const char *why)
 {
     // "wrong_chip ESP32-S3" carries the image's chip, "wrong_build 4MB" its flash size.
@@ -1233,6 +1268,8 @@ static const route_t ROUTES[] = {
     {HTTP_PUT, "homekit", ACC_SESSION, put_homekit},
     {HTTP_DELETE, "homekit/pairings", ACC_SESSION, delete_homekit_pairings},
     {HTTP_GET, "firmware", ACC_SESSION, get_firmware},
+    {HTTP_POST, "firmware/check", ACC_SESSION, post_firmware_check},
+    {HTTP_POST, "firmware/install", ACC_SESSION, post_firmware_install},
     {HTTP_POST, "firmware/upload", ACC_SESSION, post_firmware_upload},
     {HTTP_POST, "factory-reset", ACC_SESSION, post_factory_reset},
     {HTTP_GET, "network", ACC_SESSION, get_network},

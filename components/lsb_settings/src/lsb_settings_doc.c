@@ -73,41 +73,6 @@ void lsb_json_set_null(cJSON *obj, const char *name)
     lsb_json_set_item(obj, name, cJSON_CreateNull());
 }
 
-int lsb_version_compare(const char *a, const char *b)
-{
-    if (!a || !b) {
-        return a ? 1 : (b ? -1 : 0);
-    }
-    while (*a || *b) {
-        if (*a == '-' || *b == '-' || !*a || !*b) {
-            break;
-        }
-        long x = strtol(a, (char **)&a, 10);
-        long y = strtol(b, (char **)&b, 10);
-        if (x != y) {
-            return x < y ? -1 : 1;
-        }
-        if (*a == '.') {
-            a++;
-        }
-        if (*b == '.') {
-            b++;
-        }
-    }
-    // Numeric parts equal so far: more parts wins, a pre-release loses.
-    bool a_pre = *a == '-', b_pre = *b == '-';
-    if (*a && !a_pre && !*b) {
-        return 1;
-    }
-    if (*b && !b_pre && !*a) {
-        return -1;
-    }
-    if (a_pre != b_pre) {
-        return a_pre ? -1 : 1;
-    }
-    return strcmp(a, b) < 0 ? -1 : (strcmp(a, b) > 0 ? 1 : 0);
-}
-
 bool lsb_settings_key_valid(const char *key)
 {
     size_t n = key ? strlen(key) : 0;

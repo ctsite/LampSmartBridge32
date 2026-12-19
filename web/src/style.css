@@ -268,6 +268,10 @@ textarea.in { height: 220px; padding: 10px 12px; font: 12px/1.5 ui-monospace, Me
 
 .prog { margin-top: 4px; height: 8px; border-radius: 4px; background: var(--fill); overflow: hidden; }
 .prog i { display: block; height: 100%; background: var(--accent); border-radius: 4px; transition: width .9s linear; }
+.prog.ind i { width: 35%; animation: ind 1.4s ease-in-out infinite; }
+@keyframes ind { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
+.ac .b + .b { margin-top: 10px; }
+.r .v.url { overflow-wrap: normal; }
 .pc { margin-top: 20px; background: var(--card); border-radius: 16px; padding: 18px 16px; }
 .pc .hdr { font-size: 15px; font-weight: 600; margin: 0 0 6px; }
 
@@ -300,6 +304,7 @@ textarea.in { height: 220px; padding: 10px 12px; font: 12px/1.5 ui-monospace, Me
 @media (prefers-reduced-motion: reduce) {
   .scr, .sheet, .menu, .st .dot.on, .sk i, .hero.app .ray, .hero.app.pulse { animation: none; }
   .pwr, .lt .ray, .prog i, .chev, .sw, .sw i { transition: none; }
+  .prog.ind i { animation: none; width: 100%; opacity: .45; }
   .spin { animation-duration: 2.4s; }
 }
 @media (min-width: 600px) {

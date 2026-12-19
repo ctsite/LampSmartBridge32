@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// lsb_ota: firmware updates by upload, with rollback when a new image
-// doesn't come up (docs/http-api.md#firmware).
+// lsb_ota: firmware updates from the project's releases or by upload,
+// signed, with rollback when a new image doesn't come up
+// (docs/firmware-update.md, docs/http-api.md#firmware).
 
 #pragma once
 
@@ -17,7 +18,7 @@ extern "C" {
 
 typedef enum {
     LSB_OTA_IDLE = 0,
-    LSB_OTA_DOWNLOAD, // not used: kept so phase names stay stable
+    LSB_OTA_DOWNLOAD,
     LSB_OTA_UPLOAD,
     LSB_OTA_VERIFY,
     LSB_OTA_RESTART,
@@ -38,6 +39,15 @@ const char *lsb_ota_version(void);
 
 cJSON *lsb_ota_firmware_json(void);    // GET /api/firmware
 cJSON *lsb_ota_progress_json(void);    // "ota" in /api/firmware
+
+// Ask the release source for the latest release: {"latest", "available",
+// "notes"}. ESP_ERR_INVALID_STATE without Wi-Fi, ESP_FAIL when the source
+// can't be read.
+esp_err_t lsb_ota_check(cJSON **result);
+// Download and install the latest release in the background (checks first
+// when needed). ESP_ERR_INVALID_STATE while busy, ESP_ERR_NOT_FOUND when
+// there is no newer release with a file for this build.
+esp_err_t lsb_ota_install_latest(void);
 
 // An uploaded image, streamed in. err gets the stable error code.
 esp_err_t lsb_ota_upload_begin(size_t size, char *err, size_t err_len);

@@ -1,12 +1,24 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 menu "LampSmartBridge32 firmware updates"
 
+    config LSB_OTA_URL
+        string "Release source"
+        default "https://ctsite.github.io/LampSmartBridge32/firmware/release.json"
+        help
+            Where the bridge looks for updates: a release.json in the shape
+            of GitHub's release API (tag_name, body, assets with name,
+            browser_download_url and size). Shipped firmware keeps this
+            address, so it must keep answering (docs/firmware-update.md).
+            Images must be signed with the build's key whatever the server.
+
     config LSB_OTA_BUILD
-        string "Build name"
+        string "Build name in release files"
         default "esp32-4mb"
         help
-            The build's name, shown on the Firmware page so the right file
-            is uploaded.
+            The <build> part of the release file
+            lampsmartbridge32-<version>-<build>.bin that this firmware
+            installs, also shown on the Firmware page so the right file is
+            uploaded.
 
     config LSB_FIRMWARE_NAME
         string "Firmware name reported to the web installer"
