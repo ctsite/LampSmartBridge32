@@ -1,0 +1,168 @@
+{
+  "languages": {
+    "en": {"dir": "", "hreflang": "en", "lang": "en", "name": "English", "short": "EN", "og_locale": "en_US", "ui": "en", "detect": []},
+    "zh-Hant": {"dir": "zh-TW/", "hreflang": "zh-TW", "lang": "zh-Hant-TW", "name": "繁體中文", "short": "繁中", "og_locale": "zh_TW", "ui": "zh-Hant", "detect": ["zh-hant", "zh-tw", "zh-hk", "zh-mo"]}
+  },
+  "en": {
+    "shot_lamp_names": ["Living room", "Bedroom", "Study"],
+    "title": "LampSmartBridge32 | Wi-Fi bridge for Bluetooth ceiling lights",
+    "description": "Firmware for one ESP32 that sends a Bluetooth ceiling light the same commands as its phone app, such as 智光PRO, so you can control the lamp with MQTT, Home Assistant, Apple Home or a browser.",
+    "skip": "Skip to content",
+    "nav_docs": "Documentation",
+    "lang_menu": "Language",
+    "gh_label": "{repo} on GitHub",
+    "h1": "Your Bluetooth ceiling light,\non your home network",
+    "lede": "Some ceiling lights only listen to their phone app over Bluetooth, so you can't reach them from another room, let alone from Home Assistant or Apple Home. LampSmartBridge32 turns one low-cost ESP32 into a bridge that sends the lamp the same commands. The lamp, its app and its remote stay as they are.",
+    "cta_start": "Set it up",
+    "cta_mqtt": "MQTT commands",
+    "cta_how": "How it works",
+    "status_label": "Status",
+    "status": "Tested on one lamp so far: a ceiling light controlled by 智光PRO, which takes the LampSmart Pro v3 encoding. Pairing, on and off, brightness and colour temperature work from the bridge's page. MQTT has been tried with a test broker; Home Assistant, HomeKit and the other encodings haven't been tried with a lamp yet.",
+    "shot_lamp_alt": "The bridge's page for the lamp Living room: on, 100%, 5750 K, with sliders for brightness and colour temperature, five scenes with Reading picked, Night Light and Blink to Find It.",
+    "how_h2": "How it works",
+    "how_intro": "The lamp has no Wi-Fi and never connects to anything. It listens for Bluetooth advertisements: short broadcasts that its app and remote send.",
+    "flow_label": "A command's path",
+    "flow_you": "You",
+    "flow_wifi": "Wi-Fi",
+    "flow_bt": "Bluetooth",
+    "flow_lamp": "Lamp",
+    "how_steps": [
+      ["You send a command", "From the bridge's page, an MQTT message, Home Assistant or the Home app, over your Wi-Fi."],
+      ["The bridge broadcasts it", "The ESP32, within a few metres of the lamp, sends the advertisement the app would send, in the lamp's own encoding."],
+      ["The lamp follows it", "It can't answer, so the bridge keeps the state it last sent, or last heard the app or a remote send to that lamp."]
+    ],
+    "how_note": "Because the lamp never answers, a change made with the wall switch, or with the app out of the bridge's range, isn't seen.",
+    "lamps_h2": "Which lamps",
+    "lamps_intro": "Lamps that a phone app controls with Bluetooth advertisements in one of these encodings. One bridge holds up to 16 lamps.",
+    "lamps_cols": ["Encoding", "Sent by", "On a real lamp"],
+    "lamps_rows": [
+      ["LampSmart Pro v3", "智光PRO on iPhone, along with v1 and vi1", true],
+      ["LampSmart Pro v1, v2, vi1", "Other LampSmart Pro apps and lamps", false],
+      ["Zhi Guang, Zhi Jia, Zhi Mei", "Ported from [ha-ble-adv](https://github.com/NicoIIT/ha-ble-adv)", false]
+    ],
+    "tested": "Tested",
+    "not_yet": "Not yet",
+    "add_h3": "Two ways to add a lamp",
+    "add_pair": "**Pair as a new remote.** The bridge gets an ID of its own. Switch the lamp off and on at the wall; within a few seconds the bridge sends Pair in every encoding of the chosen app for 12 seconds, and a Blink test shows which one the lamp took.",
+    "add_copy": "**Copy from the app.** Hold the phone near the bridge and press a button in the app. Listen for Signals shows what the bridge heard; add the lamp with the app's own encoding and ID, with nothing to pair.",
+    "shot_add_alt": "The Add a Lamp page: Pair as a New Remote, or Copy from the App or Remote.",
+    "control_h2": "Control it your way",
+    "control_intro": "Use any of these, or all of them at once. They share one state per lamp.",
+    "control_cards": [
+      ["web", "The bridge's page", "On and off, brightness, colour temperature, night light and five scenes, from any browser on your network. In English, 繁體中文 and 日本語."],
+      ["mqtt", "MQTT", "Tasmota-style topics: `Power`, `Dimmer`, `CT`, `Kelvin`, `Scene`, `Night` and `Backlog`, and `State` for one lamp or every lamp at once."],
+      ["ha", "Home Assistant", "MQTT discovery adds each lamp as a light, with brightness, colour temperature and the scenes as effects."],
+      ["home", "Apple Home", "Optional. Turn HomeKit on during setup or later, and each lamp is a light in the Home app. While it's off, HomeKit doesn't run at all."]
+    ],
+    "shot_lamps_alt": "The Lamps page: three lamps with their state and an on/off switch each, then the bridge's Wi-Fi, MQTT, HomeKit and firmware.",
+    "scenes_intro": "Five scenes set brightness and colour temperature together. Each sits at a place in the lamp's own colour temperature range; the values below are for a lamp of {lo}–{hi} K.",
+    "scenes_cols": ["Scene", "Brightness", "Colour temperature"],
+    "scenes_note": "LampSmart Pro lamps light their cold and warm LEDs fully in the middle of the range, so the scene in the middle is the brightest.",
+    "mqtt_h2": "MQTT, Tasmota style",
+    "mqtt_intro": "Each lamp has a topic below the bridge's, named after the lamp. Tools that know Tasmota read them without changes.",
+    "mqtt_label": "Example MQTT commands",
+    "mqtt_state_comment": "empty payload: every lamp's state",
+    "mqtt_answer": "Answers arrive on `stat/lampsmart_7F3A/living_room/RESULT`, and the lamp's state on `tele/lampsmart_7F3A/living_room/STATE` after every change.",
+    "mqtt_more": "Every command and topic: [docs/mqtt.md]({blob}docs/mqtt.md).",
+    "start_h2": "Set it up",
+    "start_steps": [
+      ["An ESP32", "A classic ESP32 with 4 MB of flash, such as a NodeMCU-32S, on USB power in the lamp's room: Bluetooth only reaches a few metres."],
+      ["Build and flash", "There's no ready-made release yet: build the firmware with ESP-IDF 5.5 as the [README]({blob}README.md#building) shows, and flash it over USB."],
+      ["Join its hotspot", "Join `LampSmartBridge32-XXXX` with a phone. The setup page opens; pick your home Wi-Fi."],
+      ["Add the lamp", "Open the address the page shows, create the admin password, then pair the lamp or copy it from the app."],
+      ["HomeKit, if you like", "Turn it on and scan the code with the Home app, or leave it off and use MQTT."]
+    ],
+    "docs_h2": "Documentation",
+    "docs": [
+      ["README.md", "README", "Building, first start and the repository's layout"],
+      ["docs/mqtt.md", "MQTT", "Topics, commands and Home Assistant discovery"],
+      ["docs/http-api.md", "HTTP API", "Everything the bridge's page uses, for your own scripts"],
+      ["tools/README.md", "Capture tools", "Record and decode what a lamp's app or remote sends"]
+    ],
+    "foot": [
+      "LampSmartBridge32 is free software under the [GNU GPL, version 3 or later]({blob}LICENSE). The encodings are ported from [NicoIIT/ha-ble-adv](https://github.com/NicoIIT/ha-ble-adv) and [katriyda/lampsmart-pro-remote](https://github.com/katriyda/lampsmart-pro-remote) (MIT).",
+      "LampSmartBridge32 is not affiliated with the makers of the lamps or their apps. Apple Home and HomeKit are trademarks of Apple Inc."
+    ]
+  },
+  "zh-Hant": {
+    "shot_lamp_names": ["客廳", "臥室", "書房"],
+    "title": "LampSmartBridge32｜藍牙吸頂燈的 Wi-Fi 橋接器",
+    "description": "一片 ESP32 的韌體，送出和燈的手機 App（例如智光PRO）相同的藍牙命令，讓你用 MQTT、Home Assistant、Apple「家庭」或瀏覽器控制藍牙吸頂燈。",
+    "skip": "跳到內容",
+    "nav_docs": "文件",
+    "lang_menu": "語言",
+    "gh_label": "GitHub 上的 {repo}",
+    "h1": "讓藍牙吸頂燈\n連上你的家庭網路",
+    "lede": "有些吸頂燈只聽手機 App 透過藍牙送來的命令，離開房間就控制不到，更別說接上 Home Assistant 或 Apple「家庭」。LampSmartBridge32 讓一片便宜的 ESP32 成為橋接器，替你送出相同的命令。燈、App 和遙控器都照舊使用。",
+    "cta_start": "開始設定",
+    "cta_mqtt": "MQTT 指令",
+    "cta_how": "運作方式",
+    "status_label": "狀態",
+    "status": "目前已在一盞燈上測試：由智光PRO 控制、使用 LampSmart Pro v3 編碼的吸頂燈。從橋接器網頁配對、開關、調整亮度和色溫都正常。MQTT 只用測試用的伺服器試過；Home Assistant、HomeKit 和其他編碼還沒在燈上試過。",
+    "shot_lamp_alt": "橋接器網頁上「客廳」這盞燈：開、100%、5750 K，有亮度和色溫滑桿、五種情境（目前是「閱讀」）、夜燈和「閃一下找出它」。",
+    "how_h2": "運作方式",
+    "how_intro": "這種燈沒有 Wi-Fi，也不和任何裝置連線。它只接收藍牙廣播：App 和遙控器送出的短訊號。",
+    "flow_label": "命令的傳遞路徑",
+    "flow_you": "你",
+    "flow_wifi": "Wi-Fi",
+    "flow_bt": "藍牙",
+    "flow_lamp": "吸頂燈",
+    "how_steps": [
+      ["你送出命令", "透過家裡的 Wi-Fi，從橋接器網頁、MQTT、Home Assistant 或「家庭」App 送出。"],
+      ["橋接器廣播出去", "放在燈附近幾公尺內的 ESP32，用燈自己的編碼，送出和 App 一樣的廣播。"],
+      ["燈照著做", "燈不會回報，所以橋接器記住的是自己最後送出的，或最後聽到 App、遙控器送給這盞燈的狀態。"]
+    ],
+    "how_note": "因為燈不會回報，用牆上開關，或在橋接器收不到的地方用 App 做的變更，橋接器都看不到。",
+    "lamps_h2": "支援哪些燈",
+    "lamps_intro": "用手機 App 透過藍牙廣播控制、使用以下其中一種編碼的燈。一台橋接器最多可以加入 16 盞燈。",
+    "lamps_cols": ["編碼", "送出的來源", "實機測試"],
+    "lamps_rows": [
+      ["LampSmart Pro v3", "iPhone 上的智光PRO，會同時送出 v1 和 vi1", true],
+      ["LampSmart Pro v1、v2、vi1", "其他 LampSmart Pro 的 App 和燈", false],
+      ["智光、智家、智美", "移植自 [ha-ble-adv](https://github.com/NicoIIT/ha-ble-adv)", false]
+    ],
+    "tested": "已測試",
+    "not_yet": "尚未",
+    "add_h3": "兩種加入燈的方式",
+    "add_pair": "**配對成新的遙控器。** 橋接器有自己的 ID。用牆上開關把燈關掉再打開，幾秒內橋接器會用所選 App 的每一種編碼送出配對命令，持續 12 秒，再用「閃一下」測試找出燈接受的是哪一種。",
+    "add_copy": "**從 App 複製。** 把手機靠近橋接器，在 App 裡按一個按鈕。「聆聽訊號」會列出橋接器聽到的命令，用 App 自己的編碼和 ID 加入這盞燈，不需要配對。",
+    "shot_add_alt": "「新增燈具」頁：配對成新的遙控器，或從 App 或遙控器複製。",
+    "control_h2": "用你習慣的方式控制",
+    "control_intro": "可以只用其中一種，也可以同時使用，每盞燈的狀態都是同一份。",
+    "control_cards": [
+      ["web", "橋接器網頁", "開關、亮度、色溫、夜燈和五種情境，家裡任何瀏覽器都能用。介面有 English、繁體中文和日本語。"],
+      ["mqtt", "MQTT", "Tasmota 風格的 topic：`Power`、`Dimmer`、`CT`、`Kelvin`、`Scene`、`Night` 和 `Backlog`，還有查詢一盞或所有燈狀態的 `State`。"],
+      ["ha", "Home Assistant", "透過 MQTT 自動探索，每盞燈都會成為一個燈光實體，可以調整亮度和色溫，情境列在「效果」裡。"],
+      ["home", "Apple「家庭」", "可選。在設定時或之後開啟 HomeKit，每盞燈就是「家庭」App 裡的一盞燈。關閉時，HomeKit 完全不會啟動。"]
+    ],
+    "shot_lamps_alt": "「燈具」頁：三盞燈的狀態和各自的開關，下方是橋接器的 Wi-Fi、MQTT、HomeKit 和韌體。",
+    "scenes_intro": "五種情境一次設好亮度和色溫。每種情境對應燈本身色溫範圍裡的一個位置；下表是 {lo}–{hi} K 的燈的數值。",
+    "scenes_cols": ["情境", "亮度", "色溫"],
+    "scenes_note": "LampSmart Pro 燈在色溫範圍正中間時，冷光和暖光兩組燈珠都會全亮，所以位在中間的情境最亮。",
+    "mqtt_h2": "MQTT，Tasmota 風格",
+    "mqtt_intro": "每盞燈在橋接器的 topic 下有自己的 topic，以燈名命名。認得 Tasmota 的工具可以直接使用。",
+    "mqtt_label": "MQTT 指令範例",
+    "mqtt_state_comment": "內容留空：所有燈的狀態",
+    "mqtt_answer": "回覆在 `stat/lampsmart_7F3A/living_room/RESULT`；燈的狀態每次改變後會發布在 `tele/lampsmart_7F3A/living_room/STATE`。",
+    "mqtt_more": "所有指令和 topic：[docs/mqtt.md]({blob}docs/mqtt.md)（英文）。",
+    "start_h2": "開始設定",
+    "start_steps": [
+      ["準備一片 ESP32", "有 4 MB 快閃記憶體的經典款 ESP32，例如 NodeMCU-32S，用 USB 供電放在燈所在的房間：藍牙只傳得到幾公尺。"],
+      ["編譯並燒錄", "目前還沒有現成的發行版：照 [README]({blob}README.md#building) 用 ESP-IDF 5.5 編譯韌體，再透過 USB 燒錄。"],
+      ["連上它的熱點", "用手機連上 `LampSmartBridge32-XXXX`，設定頁會自動打開，選擇家裡的 Wi-Fi。"],
+      ["加入燈", "打開設定頁顯示的網址，建立管理密碼，再配對燈或從 App 複製。"],
+      ["需要的話開啟 HomeKit", "開啟後用「家庭」App 掃描代碼；或保持關閉，改用 MQTT。"]
+    ],
+    "docs_h2": "文件",
+    "docs": [
+      ["README.md", "README", "編譯、第一次啟動和專案結構（英文）"],
+      ["docs/mqtt.md", "MQTT", "Topic、指令和 Home Assistant 自動探索（英文）"],
+      ["docs/http-api.md", "HTTP API", "橋接器網頁用到的所有 API，可用在自己的程式（英文）"],
+      ["tools/README.md", "擷取工具", "錄下並解碼燈的 App 或遙控器送出的訊號（英文）"]
+    ],
+    "foot": [
+      "LampSmartBridge32 是自由軟體，以 [GNU GPL 第 3 版或更新版本]({blob}LICENSE)授權。燈的編碼移植自 [NicoIIT/ha-ble-adv](https://github.com/NicoIIT/ha-ble-adv) 和 [katriyda/lampsmart-pro-remote](https://github.com/katriyda/lampsmart-pro-remote)（MIT）。",
+      "本專案與燈具及其 App 的製造商無關。Apple「家庭」和 HomeKit 是 Apple Inc. 的商標。"
+    ]
+  }
+}
